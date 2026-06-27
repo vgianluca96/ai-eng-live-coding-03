@@ -8,6 +8,7 @@ Prova reale: python chatbot.py   (serve il .env con la chiave)
 """
 from llm_client import LLMClient
 from dotenv import load_dotenv
+import tiktoken
 
 load_dotenv()
 
@@ -22,13 +23,30 @@ class Chatbot:
             "Se non conosci la risposta, dillo invece di inventare."
         )
         self.storia = []
-
+        self.token_budget = 200
+ 
     def send(self, testo):
         self.storia.append({"role":"user", "content":testo})
-        risposta=self.client.chat(self.storia,instructions=self.istruzioni)
-        self.storia.append({"role":"assistant","content":risposta})
-        return risposta
 
+        # elaborazione risposta
+        usage,risposta=self.client.chat(self.storia,instructions=self.istruzioni)
+        self.storia.append({"role":"assistant","content":risposta})
+        print("*********************************** storia",self.storia)
+
+        # logica conteggio token
+        enc = tiktoken.get_encoding("o200k_base")
+        input_token=len(enc.encode(testo))
+        print(f"######################### token input: {usage.input_tokens}")
+        print(f"######################### token output: {usage.output_tokens}")
+        print(f"######################### token totali: {usage.total_tokens}")
+        print(f"######################### token messaggio: {input_token}")
+        print(f"######################### token totali prossima richiesta: {usage.input_tokens + usage.output_tokens +input_token}")
+        if(usage.input_tokens + usage.output_tokens +input_token > self.token_budget):
+            self.storia=self.storia[2:]
+            print("*********************************** storia accorciata",self.storia)
+
+        return risposta
+    
     def chat(self):
         print(f"Ciao, sono {self.nome}. Fammi una domanda, scrivi 'esci' per uscire.")
         while True:

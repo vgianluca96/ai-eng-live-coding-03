@@ -38,4 +38,4 @@ class LLMClient:
         self.costo_totale += costo
         self.n_chiamate += 1
         self.ultimo_uso = (u.input_tokens, u.output_tokens, costo)
-        return r.output_text
+        return r.usage,r.output_text
